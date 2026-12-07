@@ -14,7 +14,8 @@ The plugin keeps **decisions**, not plans. Each one is a short, checkable record
 - **Why**: the reason or goal behind it.
 - **Who and when**: who agreed it, and the date.
 - **Source**: where it came from (a meeting, notes, ticket text, or the chat itself).
-- **Applies to**: the folders, tasks or commands it's about. Left out everywhere else.
+- **About**: a few plain words on what area it concerns ("checkout flow", "database migrations").
+  Not file paths or globs: Claude works out the context in the moment. (Proposed, see open questions.)
 - **Ends when**: an optional condition that retires it by itself (a release, a merged branch, a date).
 - **Replaces**: the decision it supersedes, if any.
 
@@ -30,7 +31,12 @@ because that is what goes stale.
 - **Replace, don't append.** A changed decision replaces the old one. The old version moves to history
   and is never loaded into context again.
 
+- **Saved straight away.** No confirmation step. Decisions are written clearly where every developer
+  and agent can see them, and mistakes get corrected when someone notices.
+- **Name:** keep-the-why.
+
 ## Open questions
 
-- What's the plugin called?
+- Keep a plain-words "about" field, or nothing at all on where a decision applies? The scorers check
+  "where it applies", so a few words seem worth keeping.
 - Where do decisions live in the project? Plain files in the repo, readable in git, seem right.
