@@ -139,7 +139,7 @@ function checkText(name, value) {
 }
 
 function tooLong(name, value) {
-  if (name === 'title') return `The title is ${value.length} characters; keep it under ${LIMITS.title}. It is just a label, a few words ("Attaching files"). Put the decision itself in --decision, as one sentence.`;
+  if (name === 'title') return `The title is ${value.length} characters; keep it under ${LIMITS.title}. It is just a label of a few words. Put the decision itself in --decision, as one sentence.`;
   return `${name} is ${value.length} characters; keep it under ${LIMITS[name]}: one plain sentence. Leave out details; they go stale.`;
 }
 

@@ -27,14 +27,11 @@ an agent that follows it literally can miss the goal.
 
 Each entry is a short **title** and **one sentence** that says the decision.
 
-- **Title**: a few words that name it, so people can find it and refer to it ("Attaching files", "Waitlist size").
-- **Decision**: one sentence, written the way you would say it to a colleague. Full words, everyday grammar,
-  no compressed shorthand, no stacked clauses. Say what to do, not how to code it.
-  - Not: "A file can only be attached if it is already in that record or is the caller's own unsaved upload."
-  - But: "A file can only be attached if it's already in that record or if the caller uploaded it and hasn't saved it yet."
-  - If a sentence feels too long, the decision is probably two decisions, or it carries detail that will go stale.
-- **Why**: only when a reason was actually given. A preference with no reason ("I like red buttons") is a fine
-  decision without a why. Never invent a reason.
+- **Title**: a few words that name it, so people can find it and refer to it.
+- **Decision**: one sentence in plain English, as you would say it to a colleague. Everyday words, normal grammar,
+  and say who does what instead of packing conditions into dense noun phrases. Say what to do, not how to code it.
+  If it won't fit in one clear sentence, it is probably two decisions, or it carries detail that will go stale.
+- **Why**: only when a reason was actually given. A plain preference is a fine decision without one. Never invent a reason.
 
 Then the rest of the entry:
 

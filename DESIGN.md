@@ -12,7 +12,7 @@ The plugin keeps **decisions**, not plans. Each one is a short, checkable record
 
 - **Title**: a few words that name it.
 - **Decision**: one sentence in normal English, the way you'd say it to a colleague. Not compressed shorthand.
-- **Why**: the reason or goal behind it, only when one was given. A preference ("I like red buttons") needs no why.
+- **Why**: the reason or goal behind it, only when one was given. A plain preference needs no why.
 - **Who and when**: who agreed it, and the date.
 - **Source**: where it came from (a meeting, notes, ticket text, or the chat itself).
 - **About**: a few plain words on what area it concerns ("checkout flow", "database migrations").
@@ -43,6 +43,7 @@ because that is what goes stale.
 
 ## Changed after trying it on real projects
 
-- Entries read like compressed shorthand ("…or is the caller's own unsaved upload"). Now a short title names the decision
-  and one plain sentence states it, and Claude is shown that very example of what not to write.
+- Entries read like compressed shorthand. Now a short title names the decision and one sentence states it in plain
+  English. The guidance describes the style in general terms (everyday words, say who does what, no dense noun
+  phrases) rather than quoting a particular example.
 - "Why" is optional: not every decision has a reason, and an invented one is worse than none.
