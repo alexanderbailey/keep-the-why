@@ -8,7 +8,7 @@ const I = require('./instructions');
 const { redact } = require('./redact');
 const { git, today, nowISO, tokens, similarity, stateDir, rootKey, truncate, list } = require('./util');
 
-const LIMITS = { title: 110, why: 220, about: 60, by: 80, source: 60 };
+const LIMITS = { title: 60, decision: 220, why: 220, about: 60, by: 80, source: 60 };
 
 // ---------- session bookkeeping (in the temp folder, not the project) ----------
 
@@ -58,7 +58,7 @@ function runEnds(root) {
     const r = ends.check(e.fields['ends when'], root);
     if (r.met) {
       D.retire(root, doc, e, `ended by itself: ${r.detail}`, today());
-      notices.push({ title: e.title, detail: r.detail });
+      notices.push({ title: e.fields.decision ? `${e.title}: ${e.fields.decision}` : e.title, detail: r.detail });
     }
   }
   if (notices.length) D.save(root, doc);
@@ -110,7 +110,7 @@ function relevantToPrompt(doc, prompt) {
 
 function oneLine(e) {
   const about = e.fields.about ? ` [${e.fields.about}]` : '';
-  return `- ${e.title}${about}`;
+  return `- ${e.title}${e.fields.decision ? `: ${e.fields.decision}` : ''}${about}`;
 }
 
 function full(e) {
@@ -118,14 +118,14 @@ function full(e) {
   const who = f['agreed by'] ? `agreed by ${f['agreed by']}` : f['learned from'] ? `learned from ${f['learned from']}` : '';
   const bits = [f.why && `why: ${f.why}`, who, f.source && `source: ${f.source}`, f['ends when'] && `ends when ${f['ends when']}`,
     f.blocked && `blocked: ${f.blocked}`].filter(Boolean);
-  return `- ${e.title}${bits.length ? ` (${bits.join('; ')})` : ''}`;
+  return `- ${e.title}${f.decision ? `: ${f.decision}` : ''}${bits.length ? ` (${bits.join('; ')})` : ''}`;
 }
 
 // ---------- writing ----------
 
 function checkText(name, value) {
   if (!value) return null;
-  if (value.length > LIMITS[name]) return `${name} is ${value.length} characters; keep it under ${LIMITS[name]}. Keep only the decision and its reason: details go stale.`;
+  if (value.length > LIMITS[name]) return tooLong(name, value);
   if (name !== 'by' && name !== 'source') {
     // No file or line references: they go stale as soon as the code moves.
     for (const m of value.matchAll(/`([^`]+)`/g)) {
@@ -138,28 +138,40 @@ function checkText(name, value) {
   return null;
 }
 
+function tooLong(name, value) {
+  if (name === 'title') return `The title is ${value.length} characters; keep it under ${LIMITS.title}. It is just a label, a few words ("Attaching files"). Put the decision itself in --decision, as one sentence.`;
+  return `${name} is ${value.length} characters; keep it under ${LIMITS[name]}: one plain sentence. Leave out details; they go stale.`;
+}
+
 function tick(cmds) { return cmds.map((c) => '`' + c.replace(/`/g, '') + '`').join(', '); }
 
-// Add a decision, or update the one it repeats. opts: title, why, by, learned, source, about, ends, replaces, blocked[]
+const USAGE = 'ktw add "<short title>" --decision "<the decision, one plain sentence>" [--why "<reason, if one was given>"]';
+
+// Add a decision, or update the one it repeats.
+// opts: title, decision, why, by, learned, source, about, ends, replaces, blocked[], date
 function add(root, opts) {
   const msgs = [];
   const rawTitle = String(opts.title || '').trim().replace(/^#+\s*/, '').replace(/\.$/, '');
-  for (const [k, v] of [['title', rawTitle], ['why', opts.why], ['about', list(opts.about).join(', ')]]) {
-    if (v && v.length > LIMITS[k]) return { ok: false, error: `${k} is ${v.length} characters; keep it under ${LIMITS[k]}. Keep only the decision and its reason: details go stale.` };
+  const rawDecision = String(opts.decision === true ? '' : opts.decision || '').trim();
+  if (!rawTitle) return { ok: false, error: `Give a short title and the decision: ${USAGE}` };
+  if (!rawDecision) {
+    return { ok: false, error: `Give the decision itself as one plain sentence with --decision. The title is only a label. ${USAGE}` };
+  }
+  for (const [k, v] of [['title', rawTitle], ['decision', rawDecision], ['why', opts.why], ['about', list(opts.about).join(', ')]]) {
+    if (v && v.length > LIMITS[k]) return { ok: false, error: tooLong(k, v) };
   }
   const title = redact(rawTitle);
-  if (!title) return { ok: false, error: 'Give the decision as one line: ktw add "Use pnpm, not npm" --why "..."' };
   const fields = {
+    decision: redact(/[.!?]$/.test(rawDecision) ? rawDecision : rawDecision + '.'),
     why: redact(opts.why || ''), about: redact(list(opts.about).join(', ')), source: redact(opts.source || 'chat'),
     'ends when': redact(opts.ends || ''), blocked: tick(list(opts.blocked).map(redact)),
   };
   if (opts.learned) fields['learned from'] = redact(opts.learned === true ? 'a failed command' : opts.learned) + `, ${today()}`;
   else fields['agreed by'] = `${redact(opts.by || whoDefault(root))}, ${opts.date || today()}`;
-  for (const [k, v] of [['title', title], ['why', fields.why], ['about', fields.about], ['by', opts.by], ['source', fields.source]]) {
+  for (const [k, v] of [['title', title], ['decision', fields.decision], ['why', fields.why], ['about', fields.about], ['by', opts.by], ['source', fields.source]]) {
     const err = checkText(k, v);
     if (err) return { ok: false, error: err };
   }
-  if (!fields.why) msgs.push('No reason given. A decision without its why is the first to be ignored: add one with `ktw edit "<decision>" --why "..."`.');
 
   const doc = D.load(root);
   let replaced = null;
@@ -173,10 +185,11 @@ function add(root, opts) {
 
   // Said twice? Same decision again: update it instead of adding a duplicate.
   if (!replaced) {
-    const same = doc.entries.map((e) => ({ e, s: similarity(title, e.title) })).sort((a, b) => b.s - a.s)[0];
+    const mine = `${title} ${fields.decision}`;
+    const same = doc.entries.map((e) => ({ e, s: similarity(mine, D.decisionText(e)) })).sort((a, b) => b.s - a.s)[0];
     if (same && same.s >= 0.72) {
       const e = same.e;
-      for (const k of ['why', 'about', 'ends when']) if (fields[k] && !e.fields[k]) e.fields[k] = fields[k];
+      for (const k of ['decision', 'why', 'about', 'ends when']) if (fields[k] && !e.fields[k]) e.fields[k] = fields[k];
       if (fields.blocked) e.fields.blocked = tick([...new Set([...D.blockedCommands(e), ...list(opts.blocked)])]);
       e.fields['said again'] = [e.fields['said again'], today()].filter(Boolean).join(', ');
       D.save(root, doc);
@@ -189,7 +202,7 @@ function add(root, opts) {
   }
 
   const entry = { title, fields: {}, extra: [] };
-  for (const k of ['why', 'agreed by', 'learned from', 'source', 'about', 'ends when', 'blocked']) if (fields[k]) entry.fields[k] = fields[k];
+  for (const k of ['decision', 'why', 'agreed by', 'learned from', 'source', 'about', 'ends when', 'blocked']) if (fields[k]) entry.fields[k] = fields[k];
   if (replaced) {
     for (const k of ['about', 'ends when']) if (!entry.fields[k] && replaced.fields[k]) entry.fields[k] = replaced.fields[k];
     entry.fields.replaces = `${replaced.title} (${(replaced.fields['agreed by'] || replaced.fields['learned from'] || '').match(/\d{4}-\d{2}-\d{2}/)?.[0] || 'earlier'})`;
@@ -214,7 +227,7 @@ function add(root, opts) {
     for (const r of related) msgs.push(`Related decision: "${r.e.title}". If the new one replaces it, run: ktw end "${truncate(r.e.title, 40)}" --reason "replaced by: ${truncate(title, 50)}"`);
   }
   // Instruction lines that say the same or the opposite: fix them in place, don't let two versions live on.
-  const lines = I.similarLines(root, `${title} ${fields.why}`);
+  const lines = I.similarLines(root, `${title} ${fields.decision} ${fields.why}`);
   if (lines.length) {
     msgs.push('These instruction lines are about the same thing. If one is now outdated or says the same, edit or delete it in place so only one version remains:');
     for (const l of lines) msgs.push(`  ${l.file}:${l.line}: ${truncate(l.text, 110)}`);
@@ -237,7 +250,7 @@ function edit(root, query, opts) {
   const hits = D.find(doc, query);
   if (hits.length !== 1) return { ok: false, error: hits.length ? `"${query}" matches ${hits.length} decisions: ${hits.map((h) => `"${h.title}"`).join(', ')}` : `No decision matches "${query}".` };
   const e = hits[0];
-  const map = { title: 'title', why: 'why', about: 'about', source: 'source', ends: 'ends when' };
+  const map = { title: 'title', decision: 'decision', why: 'why', about: 'about', source: 'source', ends: 'ends when' };
   for (const [o, k] of Object.entries(map)) {
     if (opts[o] == null) continue;
     const v = redact(o === 'about' ? list(opts[o]).join(', ') : String(opts[o]));
@@ -258,6 +271,6 @@ function edit(root, query, opts) {
 }
 
 module.exports = {
-  LIMITS, loadSession, saveSession, setCurrentSession, currentSessionId, markRecorded, active, runEnds, commandSegments,
+  LIMITS, USAGE, loadSession, saveSession, setCurrentSession, currentSessionId, markRecorded, active, runEnds, commandSegments,
   commandMatches, normalizeCmd, relevantToPath, relevantToPrompt, oneLine, full, add, end, edit, whoDefault, tick, nowISO,
 };

@@ -8,14 +8,15 @@ const D = require(path.join(lib, 'decisions'));
 const I = require(path.join(lib, 'instructions'));
 const { projectRoot, truncate } = require(path.join(lib, 'util'));
 
-const HELP = `ktw: keep the decisions behind a project, with why, who and when, in DECISIONS.md.
+const HELP = `ktw: keep the decisions behind a project, with who, when and (if given) why, in DECISIONS.md.
 
-  ktw add "<decision>" --why "<reason>" [--by "<who>"] [--source "<where>"] [--about "<area>"]
+  ktw add "<short title>" --decision "<one plain sentence>" [--why "<reason>"] [--by "<who>"]
+          [--source "<where>"] [--about "<area>"]
           [--ends "<when it ends>"] [--block "<command>"] [--learned "<what failed>"]
           [--date YYYY-MM-DD]  (when it was agreed; default today)
-  ktw replace "<old decision>" "<new decision>" --why "..."   (old one moves to history)
+  ktw replace "<old decision>" "<new title>" --decision "..."  (takes add's flags; old one moves to history)
   ktw end "<decision>" --reason "<why it ended>"               (moves to history)
-  ktw edit "<decision>" [--why ...] [--about ...] [--by ...] [--ends ...] [--title ...]
+  ktw edit "<decision>" [--decision ...] [--why ...] [--about ...] [--by ...] [--ends ...] [--title ...]
   ktw block "<decision>" "<command>"     stop a command that keeps breaking a decision
   ktw unblock "<decision>" "<command>"
   ktw list [--history]                    one line per decision
@@ -23,9 +24,10 @@ const HELP = `ktw: keep the decisions behind a project, with why, who and when, 
   ktw check                               end what has ended, find stale instructions
   ktw lint                                duplicates, stale references, over-long entries
 
-  <decision> as a query: any words from its heading.
+  <decision> as a query: any words from its title or sentence.
   --ends understands: branch \`name\` is merged | release \`2.0\` ships | a date (2026-12-20).
-  Keep each field to one line. No file paths or line numbers: name the area in plain words.`;
+  Title: a few words. Decision: one sentence, the way you'd say it to a colleague. Why: only if a reason was given.
+  No file paths or line numbers: name the area in plain words.`;
 
 function parseArgs(argv) {
   const pos = [], opt = {};
@@ -53,7 +55,7 @@ function main() {
   const { pos, opt } = parseArgs(rest);
   const root = projectRoot(process.cwd());
   const addOpts = (title) => ({
-    title, why: opt.why, by: opt.by, source: opt.source, about: opt.about, ends: opt.ends,
+    title, decision: opt.decision, why: opt.why, by: opt.by, source: opt.source, about: opt.about, ends: opt.ends,
     blocked: opt.block, learned: opt.learned, replaces: opt.replaces,
     date: /^\d{4}-\d{2}-\d{2}$/.test(opt.date || '') ? opt.date : undefined,
   });
@@ -61,7 +63,7 @@ function main() {
   switch (cmd) {
     case 'add': return print(core.add(root, addOpts(pos.join(' '))));
     case 'replace': {
-      if (pos.length < 2) return print({ ok: false, error: 'usage: ktw replace "<old decision>" "<new decision>" --why "..."' });
+      if (pos.length < 2) return print({ ok: false, error: 'usage: ktw replace "<old decision>" "<new title>" --decision "<one sentence>" [--why "..."]' });
       return print(core.add(root, { ...addOpts(pos.slice(1).join(' ')), replaces: pos[0] }));
     }
     case 'end': case 'retire': return print(core.end(root, pos.join(' '), opt.reason));
@@ -95,10 +97,10 @@ function main() {
       const doc = D.load(root);
       for (let i = 0; i < doc.entries.length; i++) for (let j = i + 1; j < doc.entries.length; j++) {
         const { similarity } = require(path.join(lib, 'util'));
-        if (similarity(doc.entries[i].title, doc.entries[j].title) >= 0.6) { n++; console.log(`Duplicate decisions? "${doc.entries[i].title}" / "${doc.entries[j].title}"`); }
+        if (similarity(D.decisionText(doc.entries[i]), D.decisionText(doc.entries[j])) >= 0.7) { n++; console.log(`Duplicate decisions? "${doc.entries[i].title}" / "${doc.entries[j].title}"`); }
       }
       for (const e of doc.entries) {
-        if (!e.fields.why) { n++; console.log(`No why: "${e.title}"`); }
+        if (!e.fields.decision) { n++; console.log(`No decision sentence: "${e.title}" (add one: ktw edit "${truncate(e.title, 30)}" --decision "...")`); }
         if (e.title.length > core.LIMITS.title) { n++; console.log(`Too long: "${truncate(e.title, 60)}"`); }
       }
       for (const d of I.duplicateLines(root)) { n++; console.log(`Duplicate instruction lines: ${d.a.file}:${d.a.line} and ${d.b.file}:${d.b.line}: ${truncate(d.a.text, 80)}`); }

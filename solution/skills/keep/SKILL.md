@@ -22,19 +22,28 @@ Keep it straight away, without asking. People correct mistakes in the file when 
 ## Commands (`ktw` is on PATH)
 
 ```bash
-ktw add "<decision>" --why "<reason>" --by "<who agreed>" [--about "<area>"] [--source "<where>"] [--ends "<condition>"] [--block "<command>"]
-ktw add "<what to do>" --why "<what failed and why>" --learned "a failed command" [--block "<failing command>"]
-ktw replace "<old decision words>" "<new decision>" --why "<reason>" --by "..."   # takes every flag add takes
+ktw add "<short title>" --decision "<one plain sentence>" [--why "<reason>"] --by "<who agreed>" [--about "<area>"] [--source "<where>"] [--ends "<condition>"] [--block "<command>"]
+ktw add "<short title>" --decision "<what to do>" --why "<what failed>" --learned "a failed command" [--block "<failing command>"]
+ktw replace "<old decision words>" "<new title>" --decision "..." --by "..."   # takes every flag add takes
 ktw end "<decision words>" --reason "<why it no longer applies>"
 ktw block "<decision words>" "<command>"        # a rule that keeps being broken becomes a hard stop
-ktw edit "<decision words>" --why "..."         # also --about, --by, --ends, --title
+ktw edit "<decision words>" --decision "..."    # also --why, --about, --by, --ends, --title
 ktw list    |    ktw show "<words>"    |    ktw check    |    ktw lint
 ```
 
 ## How to write an entry
 
-- **Decision**: one line, what to do, in plain words. Not how to code it.
-- **Why**: the reason the user gave. If none, keep what was said; never invent a reason.
+Each entry is a short **title** and **one sentence** that says the decision.
+
+- **Title**: a few words that name it, so people can find it and refer to it ("Attaching files", "Waitlist size").
+- **Decision**: one sentence, written the way you would say it to a colleague. Full words, everyday grammar,
+  no compressed shorthand, no stacked clauses. Say what to do, not how to code it.
+  - Not: "A file can only be attached if it is already in that record or is the caller's own unsaved upload."
+  - But: "A file can only be attached if it's already in that record or if the caller uploaded it and hasn't saved it yet."
+  - If a sentence feels too long, the decision is probably two decisions, or it carries detail that will go stale.
+- **Why**: only when a reason was actually given. A preference with no reason ("I like red buttons") is a fine
+  decision without a why. Never invent a reason.
+
 - **By**: who agreed it (a name, a role, or "the team"). Default is the git user.
 - **About**: the area in a few plain words ("checkout page", "database migrations"). Leave it out if it applies everywhere.
   Never file paths or line numbers: they go stale when the code moves.

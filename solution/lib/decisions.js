@@ -11,8 +11,8 @@ const HISTORY = 'DECISIONS-HISTORY.md';
 
 const HEADER = `# Decisions
 
-Kept by keep-the-why. One entry per decision, newest first. When a decision changes,
-its entry is replaced and the old version moves to ${HISTORY}.
+Kept by keep-the-why. One entry per decision, newest first: a short title, then the decision in one sentence.
+When a decision changes, its entry is replaced and the old version moves to ${HISTORY}.
 Edit by hand any time.
 `;
 
@@ -22,9 +22,9 @@ Decisions that ended or were replaced, newest first. Kept for the record; never 
 `;
 
 // Field order in the file. Unknown fields keep their place after these.
-const ORDER = ['ended', 'why', 'agreed by', 'learned from', 'source', 'about', 'ends when', 'replaces', 'blocked', 'said again'];
+const ORDER = ['ended', 'decision', 'why', 'agreed by', 'learned from', 'source', 'about', 'ends when', 'replaces', 'blocked', 'said again'];
 const LABEL = {
-  'ended': 'Ended', 'why': 'Why', 'agreed by': 'Agreed by', 'learned from': 'Learned from', 'source': 'Source',
+  'ended': 'Ended', 'decision': 'Decision', 'why': 'Why', 'agreed by': 'Agreed by', 'learned from': 'Learned from', 'source': 'Source',
   'about': 'About', 'ends when': 'Ends when', 'replaces': 'Replaces', 'blocked': 'Blocked', 'said again': 'Said again',
 };
 
@@ -92,7 +92,8 @@ function aboutPhrases(entry) {
   return String(entry.fields.about || '').split(/[,;]/).map((s) => s.trim()).filter(Boolean);
 }
 
-function entryText(e) { return [e.title, e.fields.why, e.fields.about].filter(Boolean).join(' '); }
+function entryText(e) { return [e.title, e.fields.decision, e.fields.why, e.fields.about].filter(Boolean).join(' '); }
+function decisionText(e) { return [e.title, e.fields.decision].filter(Boolean).join(' '); }
 
 // Find decisions by words from the heading. Returns best matches, best first.
 function find(doc, query) {
@@ -102,7 +103,9 @@ function find(doc, query) {
   if (exact.length) return exact;
   const sub = doc.entries.filter((e) => e.title.toLowerCase().includes(q));
   if (sub.length) return sub;
-  const scored = doc.entries.map((e) => ({ e, s: similarity(q, e.title) })).filter((x) => x.s >= 0.4).sort((a, b) => b.s - a.s);
+  const inText = doc.entries.filter((e) => (e.fields.decision || '').toLowerCase().includes(q));
+  if (inText.length) return inText;
+  const scored = doc.entries.map((e) => ({ e, s: similarity(q, decisionText(e)) })).filter((x) => x.s >= 0.4).sort((a, b) => b.s - a.s);
   if (scored.length > 1 && scored[0].s - scored[1].s >= 0.15) return [scored[0].e];
   return scored.map((x) => x.e);
 }
@@ -120,5 +123,5 @@ function phraseIn(phrase, wordSet) {
 
 module.exports = {
   FILE, HISTORY, HEADER, parse, serialize, load, save, exists, retire, blockedCommands, aboutPhrases,
-  entryText, find, pathWords, phraseIn,
+  entryText, decisionText, find, pathWords, phraseIn,
 };

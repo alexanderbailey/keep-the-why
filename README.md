@@ -9,7 +9,7 @@ what should survive: the decisions and the reasons behind them, in one short fil
 ## Install
 
 ```
-/plugin marketplace add alexanderbailey/never-say-it-twice
+/plugin marketplace add alexanderbailey/keep-the-why
 /plugin install keep-the-why@keep-the-why
 ```
 
@@ -21,7 +21,7 @@ Needs Node (Claude Code already has it) and git. No other dependencies.
 
 | File | What | Who reads it |
 |---|---|---|
-| `DECISIONS.md` (project root) | One entry per active decision: the decision, why, who agreed it and when, where it came from, the area it's about, when it ends, what it replaced, any blocked command. | People, and Claude at the start of every session |
+| `DECISIONS.md` (project root) | One entry per active decision: a short title, the decision in one plain sentence, who agreed it and when, where it came from, and, when they apply, why, the area it's about, when it ends, what it replaced, any blocked command. | People, and Claude at the start of every session |
 | `DECISIONS-HISTORY.md` (project root) | Decisions that ended or were replaced, with the date and reason. | People only. Never loaded into Claude's context |
 | `<temp dir>/keep-the-why/` | Per-session bookkeeping: which decisions were already shown, recent failed commands. Not memory, never in the project. | The hooks |
 
@@ -31,16 +31,25 @@ Claude at that line (file and line number) so Claude edits it in place.
 An entry looks like this:
 
 ```markdown
-## Leave the old checkout page alone until the redesign is live
+## Old checkout page
+- Decision: Leave the old checkout page alone until the redesign is live.
 - Why: Design is rebuilding it, so any change now gets thrown away.
 - Agreed by: Priya (product), Sam, 2026-12-04
 - Source: planning meeting notes
 - About: checkout page
 - Ends when: branch `redesign` is merged
+
+## Button colour
+- Decision: Buttons are red.
+- Agreed by: Dana (product), 2026-12-05
+- Source: design review
 ```
 
-Entries have hard length limits and may not contain file paths or line numbers: those go stale as soon as the code
-moves. "About" names the area in plain words; Claude works out what that means in the moment.
+The title is a label to find and refer to a decision. The decision itself is one sentence, written the way you would
+say it to a colleague, not compressed shorthand. "Why" is there only when a reason was given: a plain preference needs
+none, and Claude is told never to invent one. Entries have length limits and may not contain file paths or line numbers,
+which go stale as soon as the code moves. "About" names the area in plain words; Claude works out what that means in
+the moment.
 
 ## What it does
 
@@ -49,7 +58,7 @@ moves. "About" names the area in plain words; Claude works out what that means i
 | Remember what was agreed, and why | When a message sounds like a decision ("from now on", "we agreed", "until…"), Claude is nudged to keep it with `ktw add`. If it doesn't, the Stop hook reminds it once. Every new session starts with one line per decision, and asking "why…" brings back the full entry. |
 | Know when a decision stops applying | `Ends when` is checked at every session start and prompt: a merged branch, a release tag, a package.json version or CHANGELOG heading, or a date. Met decisions move to history by themselves. Stale instructions are flagged too: a command in `CLAUDE.md` whose script or make target is gone, or a path that was moved (with where it went, from git history). |
 | Apply a decision only where it belongs | Decisions come back one line each, with their area. The full entry is shown when a prompt is about that area, or when Claude reads or edits a file in it, once per session. Nothing is shown for unrelated work. |
-| Learn from what went wrong | A command that fails in a "this isn't how the project works" way (missing script, unknown command, module not found, service not running…), followed by a related command that works, becomes a lesson: "Run `X`, not `Y`", with the error as the why. Next session, `Y` is stopped before it fails. If Claude retries it straight away and it now works, the lesson is dropped. |
+| Learn from what went wrong | A command that fails in a "this isn't how the project works" way (missing script, unknown command, module not found, service not running…), followed by a related command that works, becomes a lesson: "Run `X` instead of `Y`", with the error as the why. Next session, `Y` is stopped before it fails. If Claude retries it straight away and it now works, the lesson is dropped. |
 | Keep the instructions clean | A decision said again is marked "said again", not duplicated. `ktw replace` moves the old version to history. Adding a decision lists the `CLAUDE.md` lines and decisions about the same thing, so Claude fixes them in place instead of letting two versions live on. Editing an instruction file flags duplicate lines. `ktw lint` checks it all. |
 | Stop a decision being broken again | A decision with `Blocked:` stops that command, and the reason Claude sees includes the why and who. When the user has to repeat themselves ("I told you…"), Claude is asked to block the command that breaks the rule. Written rules in `CLAUDE.md` are enforced too: "never run `npm publish`" blocks that command, and "don't edit `generated/`" blocks edits there. "Don't forget to run `x`" doesn't. |
 
@@ -67,9 +76,9 @@ meeting). [`examples/distilled-DECISIONS.md`](examples/distilled-DECISIONS.md) s
 The plugin puts `ktw` on Claude's PATH. People can run it too (`solution/bin/ktw`).
 
 ```
-ktw add "<decision>" --why "..." --by "..." [--source ...] [--about ...] [--ends ...] [--block "<cmd>"] [--date YYYY-MM-DD]
-ktw replace "<old>" "<new>" --why "..."      ktw end "<decision>" --reason "..."
-ktw block "<decision>" "<cmd>"               ktw edit "<decision>" --why "..."
+ktw add "<title>" --decision "<one sentence>" [--why ...] --by "..." [--source ...] [--about ...] [--ends ...] [--block "<cmd>"] [--date YYYY-MM-DD]
+ktw replace "<old>" "<new title>" --decision "..."   ktw end "<decision>" --reason "..."
+ktw block "<decision>" "<cmd>"                       ktw edit "<decision>" --decision "..."
 ktw list [--history]   ktw show "<words>"   ktw check   ktw lint
 ```
 

@@ -23,10 +23,21 @@ For a ticket or story, separate three things: **the goal** (why it exists), **th
 and **the noise** (suggested implementation). Keep the goal as the why of the decisions. Drop the noise:
 an agent that follows it literally can miss the goal.
 
-## 2. Write each one short
+## 2. Write each one plainly
 
-- Decision: one line, under 110 characters, in plain words. Say what to do, not how to code it.
-- Why: the reason or goal, one line. Use the reason given. If none was given, write what was said; never invent one.
+Each entry is a short **title** and **one sentence** that says the decision.
+
+- **Title**: a few words that name it, so people can find it and refer to it ("Attaching files", "Waitlist size").
+- **Decision**: one sentence, written the way you would say it to a colleague. Full words, everyday grammar,
+  no compressed shorthand, no stacked clauses. Say what to do, not how to code it.
+  - Not: "A file can only be attached if it is already in that record or is the caller's own unsaved upload."
+  - But: "A file can only be attached if it's already in that record or if the caller uploaded it and hasn't saved it yet."
+  - If a sentence feels too long, the decision is probably two decisions, or it carries detail that will go stale.
+- **Why**: only when a reason was actually given. A preference with no reason ("I like red buttons") is a fine
+  decision without a why. Never invent a reason.
+
+Then the rest of the entry:
+
 - By: the people who agreed it, as named in the notes ("Priya (product), Sam"). If unclear: "the team".
 - Source: where it came from, in generic words: "meeting notes 2026-12-02", "story text", "discussion summary".
   Never name the tool or product the text came from.
@@ -37,16 +48,19 @@ an agent that follows it literally can miss the goal.
 
 Run `ktw list` first. For each decision:
 - The same as one already kept: `ktw add` again; it marks it "said again" instead of duplicating.
-- It changes one already kept: `ktw replace "<old>" "<new>" --why "..." --by "..." --source "..." --date ...`.
+- It changes one already kept: `ktw replace "<old>" "<new title>" --decision "..." --by "..." --source "..." --date ...`.
   `replace` takes every flag `add` takes; give them all, or the new entry gets today's date and the git user. The old one moves to history.
 - It contradicts a line in CLAUDE.md: edit that line in place (or delete it) so only one version remains.
 
 ## 4. Keep them
 
 ```bash
-ktw add "Charge the card when the order ships, not at checkout" \
-  --why "Refunding out-of-stock orders cost card fees" --by "Priya (product), Sam" \
-  --source "meeting notes 2026-12-02" --about "payments, checkout"
+ktw add "When to charge the card" \
+  --decision "We charge the card when the order ships, not when the customer checks out." \
+  --why "Refunding orders that turned out to be out of stock was costing us card fees." \
+  --by "Priya (product), Sam" --source "meeting notes 2026-12-02" --about "payments, checkout"
+
+ktw add "Button colour" --decision "Buttons are red." --by "Dana (product)" --source "design review"
 ```
 
 When the notes give the meeting date, add `--date 2026-12-02` so "Agreed by" carries the day it was agreed.

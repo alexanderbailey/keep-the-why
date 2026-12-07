@@ -1,6 +1,6 @@
 {
   "name": "keep-the-why",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Keeps the decisions behind a project, with why, who and when, in DECISIONS.md. Drops the noise, ends decisions by themselves, learns from failed commands and blocks what keeps getting broken.",
   "author": { "name": "alexanderbailey" },
   "license": "MIT",

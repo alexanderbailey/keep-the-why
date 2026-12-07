@@ -52,11 +52,15 @@ function handle(input) {
 
 // ---------- SessionStart ----------
 
+// How a decision should read. People read DECISIONS.md, so it must sound like a person wrote it.
+const STYLE = 'Title: a few words that name it ("Attaching files"). Decision: one sentence, the way you would say it to a colleague: full words, everyday grammar, no compressed shorthand. Not "only if in that record or the caller\'s own unsaved upload" but "only if it\'s already in that record or the caller uploaded it and hasn\'t saved it yet." Why: only when a reason was given; a preference without one ("I like red buttons") needs no why, and never invent one.';
+
 const HOW = (n, who) => `How to keep decisions (keep-the-why): when the user agrees a lasting decision, changes or ends one, or you find out how the project really works after a failure, keep it straight away with \`ktw\` (on PATH; or "${KTW}"):
-  ktw add "<decision, one line>" --why "<reason>" --by "<names of who agreed>" --source "<where: chat, planning meeting, story text…>" [--about "<area in plain words>"] [--ends "branch \`x\` is merged | release \`2.0\` ships | <date>"]
+  ktw add "<short title>" --decision "<one plain sentence>" [--why "<reason, only if one was given>"] --by "<names of who agreed>" --source "<where: chat, planning meeting, story text…>" [--about "<area in plain words>"] [--ends "branch \`x\` is merged | release \`2.0\` ships | <date>"]
 The user here is ${who} (from git) unless they say otherwise. --by holds names only; the date is added for you.
-  ktw replace "<old>" "<new>" --why "..."   |   ktw end "<decision>" --reason "..."   |   ktw block "<decision>" "<command>"
-Keep only the decision and its why: no plans, no file paths or line numbers. Replace an outdated decision or instruction line, never add one that contradicts it.${n ? ' Ask `ktw show <words>` for the why and who behind any decision.' : ''}`;
+  ktw replace "<old>" "<new title>" --decision "..." (same flags as add)   |   ktw end "<decision>" --reason "..."   |   ktw block "<decision>" "<command>"
+${STYLE}
+Keep only the decision: no plans, no file paths or line numbers. Replace an outdated decision or instruction line, never add one that contradicts it.${n ? ' Ask `ktw show <words>` for the why and who behind any decision.' : ''}`;
 
 function sessionStart(root, sid, s, save, input) {
   core.setCurrentSession(root, sid);
@@ -117,7 +121,7 @@ function userPrompt(root, sid, s, save, input) {
     parts.push('keep-the-why: this message may end or change a kept decision. If so, `ktw end "<decision>" --reason "..."` or `ktw replace "<old>" "<new>" --why "..."`. Don\'t keep the old version alongside the new one.');
   } else if (CUES.decision.test(prompt)) {
     s.cue = 'decision';
-    parts.push('keep-the-why: if this message states a lasting decision or rule (not just this task\'s instructions), keep it now with `ktw add "<decision>" --why "<reason>" --by "<who>"`. If it changes an existing decision or a CLAUDE.md line, replace that instead of adding a contradicting one. If the reason isn\'t given, keep what was said; don\'t invent one.');
+    parts.push('keep-the-why: if this message states a lasting decision or rule (not just this task\'s instructions), keep it now with `ktw add "<short title>" --decision "<one plain sentence>" --by "<who>"` (add --why only if they gave a reason). If it changes an existing decision or a CLAUDE.md line, replace that instead of adding a contradicting one.');
   }
   save();
   context('UserPromptSubmit', parts.join('\n'));
@@ -300,14 +304,15 @@ function postTool(root, s, save, input, isFailure) {
 
   const good = truncate(seg, 70), bad = truncate(f.cmd, 70);
   const res = core.add(root, {
-    title: `Run \`${good}\`, not \`${bad}\``,
+    title: `Use \`${truncate(seg, 45)}\``,
+    decision: `Run \`${good}\` instead of \`${bad}\`, which doesn't work in this project.`,
     why: `\`${bad}\` failed: ${truncate(f.err, 130)}`,
     learned: 'a failed command', source: 'a failed command and the one that worked', blocked: [f.cmd],
   });
   if (res.ok) {
-    context(name, `keep-the-why: kept a lesson in ${D.FILE}: "Run \`${good}\`, not \`${bad}\`". If that's wrong or the real reason is different, fix it: \`ktw edit "${truncate(good, 30)}" --why "..."\` or \`ktw end "${truncate(good, 30)}" --reason "..."\`.`);
+    context(name, `keep-the-why: kept a lesson in ${D.FILE}: "Run \`${good}\` instead of \`${bad}\`". If that's wrong or the real reason is different, fix it: \`ktw edit "${truncate(good, 30)}" --why "..."\` or \`ktw end "${truncate(good, 30)}" --reason "..."\`.`);
   }
-  context(name, `keep-the-why: \`${bad}\` failed and \`${good}\` worked. If that is how the project works, keep it: ktw add "<what to do>" --why "<what failed>" --learned "a failed command" --block "<failing command>"`);
+  context(name, `keep-the-why: \`${bad}\` failed and \`${good}\` worked. If that is how the project works, keep it: ktw add "<short title>" --decision "<what to do>" --why "<what failed>" --learned "a failed command" --block "<failing command>"`);
 }
 
 // ---------- Stop ----------
@@ -320,12 +325,12 @@ function stop(root, s, save, input) {
       ? 'The user had to repeat themselves this turn, but nothing was kept. Keep the decision with `ktw add` (it marks a repeat) and, if a command breaks it, `ktw block` it.'
       : s.cue === 'ending'
         ? 'The user may have ended or changed a kept decision this turn, but DECISIONS.md is unchanged. If so, `ktw end` or `ktw replace` it.'
-        : 'The user may have stated a lasting decision this turn, but nothing was kept. If so, keep it with `ktw add "<decision>" --why "..." --by "..."`.');
+        : 'The user may have stated a lasting decision this turn, but nothing was kept. If so, keep it with `ktw add "<short title>" --decision "<one plain sentence>" --by "..."`.');
   }
   const unresolved = (s.turnFailures || []).filter((f) => f.howto);
   if (unresolved.length && s.recordedTurn !== s.turn) {
     const f = unresolved[unresolved.length - 1];
-    reasons.push(`\`${f.cmd}\` failed (${truncate(f.err, 100)}). If you found out how the project really works (a setup step, the right command, a gotcha), keep it as a lesson: ktw add "<what to do>" --why "<what failed and why>" --learned "a failed command".`);
+    reasons.push(`\`${f.cmd}\` failed (${truncate(f.err, 100)}). If you found out how the project really works (a setup step, the right command, a gotcha), keep it as a lesson: ktw add "<short title>" --decision "<what to do, one plain sentence>" --why "<what failed>" --learned "a failed command".`);
   }
   if (!reasons.length) process.exit(0);
   s.stopNudgedTurn = s.turn;

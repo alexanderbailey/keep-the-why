@@ -10,8 +10,9 @@ detail goes stale, and changing it later doesn't stick: the old plan keeps comin
 
 The plugin keeps **decisions**, not plans. Each one is a short, checkable record:
 
-- **Decision**: one line.
-- **Why**: the reason or goal behind it.
+- **Title**: a few words that name it.
+- **Decision**: one sentence in normal English, the way you'd say it to a colleague. Not compressed shorthand.
+- **Why**: the reason or goal behind it, only when one was given. A preference ("I like red buttons") needs no why.
 - **Who and when**: who agreed it, and the date.
 - **Source**: where it came from (a meeting, notes, ticket text, or the chat itself).
 - **About**: a few plain words on what area it concerns ("checkout flow", "database migrations").
@@ -36,5 +37,12 @@ because that is what goes stale.
 - **No file or line references** in a decision. "About" is a few plain words on the area only.
 - **Stored as plain files** in the repo.
 
-- **Format agreed:** `DECISIONS.md` at the project root, one `## heading` per decision with `- Field: value` lines;
+- **Format agreed:** `DECISIONS.md` at the project root, one `## short title` per decision, then `- Decision:` (one sentence)
+  and the other `- Field: value` lines;
   `DECISIONS-HISTORY.md` beside it for ended and replaced ones.
+
+## Changed after trying it on real projects
+
+- Entries read like compressed shorthand ("…or is the caller's own unsaved upload"). Now a short title names the decision
+  and one plain sentence states it, and Claude is shown that very example of what not to write.
+- "Why" is optional: not every decision has a reason, and an invented one is worse than none.
