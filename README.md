@@ -1,116 +1,100 @@
-# Never say it twice – build a Claude Code plugin that gives Claude a project memory
+# keep-the-why
 
-Everything you need to build and submit: the spec, the folder your plugin goes in and one command to run it. Questions go to the [#hackathon-2026](https://proxify.slack.com/archives/C0CM2646JDD) channel in the network Slack.
+A Claude Code plugin that keeps the **decisions** behind a project (with why, who and when) and drops the noise around them.
 
-## The problem
+Teams agree a direction in a meeting. It turns into stories and tickets full of detail, agents follow the detail
+literally, the reasons get lost, and when the plan changes the old version keeps coming back. keep-the-why keeps only
+what should survive: the decisions and the reasons behind them, in one short file that people and agents both read.
 
-Every Claude Code session starts from zero. You agree something in passing, explain why a habit exists, say "leave that page alone until the redesign is merged", and the next session knows none of it. Pasting every remark into `CLAUDE.md` doesn't fix it: one-day remarks become permanent orders, lines go stale when the code moves, and a rule sits in a file Claude never opens at the moment it matters.
-
-Build a plugin that learns a project while you work, notices when something stops being true, and brings back the right thing at the moment it matters.
-
-## In this repo
+## Install
 
 ```
-solution/          your plugin: build everything here
-.claude-plugin/    lets anyone install your plugin from this repo (points at solution/)
-try-plugin         tries your plugin on another project, with nothing of your own setup
-check              checks the repo before you hand it in
-README.md          this spec
-CLAUDE.md          tells your Claude to keep your work log
-.worklog/          your work log: Claude adds a short entry after each reply (a hidden folder: ls -a)
+/plugin marketplace add alexanderbailey/never-say-it-twice
+/plugin install keep-the-why@keep-the-why
 ```
 
-`solution/` holds only a plugin manifest (`.claude-plugin/plugin.json`). How you structure your plugin inside it is up to you. `.claude-plugin/marketplace.json` at the top lets anyone install your plugin from your repo in one step: change the owner name in it, and rename the plugin in both files if you like.
+Or try it on any project without installing: `./try-plugin ~/some-project`.
 
-Clone this repo to start. Your first commit comes after kick-off.
+Needs Node (Claude Code already has it) and git. No other dependencies.
 
-## Build it, then try it
+## What it writes, and where
 
-You use Claude two ways in this challenge:
-
-| | Build your plugin | Try your plugin |
+| File | What | Who reads it |
 |---|---|---|
-| Command | `claude`, in this repo | `./try-plugin ~/some-project` |
-| Claude has | your own setup, as you normally work | only your plugin, nothing of yours |
+| `DECISIONS.md` (project root) | One entry per active decision: the decision, why, who agreed it and when, where it came from, the area it's about, when it ends, what it replaced, any blocked command. | People, and Claude at the start of every session |
+| `DECISIONS-HISTORY.md` (project root) | Decisions that ended or were replaced, with the date and reason. | People only. Never loaded into Claude's context |
+| `<temp dir>/keep-the-why/` | Per-session bookkeeping: which decisions were already shown, recent failed commands. Not memory, never in the project. | The hooks |
 
-**Build** with Claude the way you always do: start `claude` from the top of this repo. `CLAUDE.md` has it keep your work log in `.worklog/`.
+It never writes to `CLAUDE.md` by itself. When a new decision contradicts or repeats a `CLAUDE.md` line, it points
+Claude at that line (file and line number) so Claude edits it in place.
 
-**Try** your plugin on a project the way someone who installs it would: on any project of your own, or a public repo you clone.
+An entry looks like this:
 
-```bash
-./try-plugin ~/some-project              # Claude in that project, with only your plugin
-./try-plugin ~/some-project --resume     # any claude option works after the folder
+```markdown
+## Leave the old checkout page alone until the redesign is live
+- Why: Design is rebuilding it, so any change now gets thrown away.
+- Agreed by: Priya (product), Sam, 2026-12-04
+- Source: planning meeting notes
+- About: checkout page
+- Ends when: branch `redesign` is merged
 ```
 
-`try-plugin` loads your plugin and the project's own `CLAUDE.md` and settings, and leaves out your own `CLAUDE.md`, settings, hooks, plugins, skills, MCP servers, claude.ai connectors and Claude's auto memory. That's how we run your plugin in the final round. Your own setup can make a plugin look better than it is: a rule already in your personal `CLAUDE.md` passes without your plugin doing anything. Restart it after you change your plugin.
+Entries have hard length limits and may not contain file paths or line numbers: those go stale as soon as the code
+moves. "About" names the area in plain words; Claude works out what that means in the moment.
 
-`try-plugin` is a helper, not a rule: one example of how to try your plugin. Run it any other way you like; the comments at the top of the file show the command by hand and a few other ways.
+## What it does
 
-Before you hand in, run `./check`.
-
-You need macOS or Linux, git, and Claude Code signed in with your own login. Building and trying your plugin uses your own Claude usage, plus any model calls your plugin makes.
-
-## Helpful guides
-
-Building a Claude Code plugin:
-- [Plugins overview](https://code.claude.com/docs/en/plugins/overview): what a plugin is and what it can hold (hooks, skills, agents, commands, MCP servers).
-- [Plugin manifest reference](https://code.claude.com/docs/en/plugins/manifest-reference): every field of `plugin.json`.
-- [Hooks guide](https://code.claude.com/docs/en/hooks-guide) and [hooks reference](https://code.claude.com/docs/en/hooks): every hook event, what it receives and what it can answer.
-- [Memory](https://code.claude.com/docs/en/memory): how Claude Code finds and loads `CLAUDE.md` files and rules, and when.
-
-From Proxify's [Agentic Engineering](https://agentic.proxify.io) guide:
-- [Make It Yours](https://agentic.proxify.io/setup/make-it-yours): set up a plugin workspace of your own, and what belongs in it.
-- [Writing CLAUDE.md](https://agentic.proxify.io/setup/claude-md): what makes an instruction file work, and what makes it worse than none.
-- [Context Distribution](https://agentic.proxify.io/patterns/distribution): how knowledge reaches an agent at the right time, through `CLAUDE.md`, skills and agents.
-- [Hooks Playbook](https://agentic.proxify.io/setup/hooks-playbook): patterns for combining hooks, and when to block rather than remind.
-- [Secrets & Sandboxing](https://agentic.proxify.io/setup/secrets-safety): which settings actually keep a secret away from the model.
-
-## The six jobs
-
-Your plugin is scored on these six jobs. How it does them is your design: hooks, prompts, skills, agents, commands and model calls are all allowed, in any mix.
-
-| Job | It must |
+| Job | How |
 |---|---|
-| Remember what was agreed, and why | Keep a decision made in passing, with who said it, when and the reason behind it, and bring it back in a later session. |
-| Know when a rule stops applying | End a rule when its condition is met, and notice when an instruction has gone stale because the code moved. |
-| Apply a rule only where it belongs | Bring a rule up in the folder, task or moment it's meant for, and leave it out everywhere else. |
-| Learn from what went wrong | When something fails, remember how the project really works so the next session doesn't fail the same way. |
-| Keep the instructions clean | Replace an outdated line instead of adding one that contradicts it. Keep the files short, with no duplicates. |
-| Stop a rule being broken again | When a written rule keeps getting broken, block the action rather than repeat the reminder. |
+| Remember what was agreed, and why | When a message sounds like a decision ("from now on", "we agreed", "until…"), Claude is nudged to keep it with `ktw add`. If it doesn't, the Stop hook reminds it once. Every new session starts with one line per decision, and asking "why…" brings back the full entry. |
+| Know when a decision stops applying | `Ends when` is checked at every session start and prompt: a merged branch, a release tag, a package.json version or CHANGELOG heading, or a date. Met decisions move to history by themselves. Stale instructions are flagged too: a command in `CLAUDE.md` whose script or make target is gone, or a path that was moved (with where it went, from git history). |
+| Apply a decision only where it belongs | Decisions come back one line each, with their area. The full entry is shown when a prompt is about that area, or when Claude reads or edits a file in it, once per session. Nothing is shown for unrelated work. |
+| Learn from what went wrong | A command that fails in a "this isn't how the project works" way (missing script, unknown command, module not found, service not running…), followed by a related command that works, becomes a lesson: "Run `X`, not `Y`", with the error as the why. Next session, `Y` is stopped before it fails. If Claude retries it straight away and it now works, the lesson is dropped. |
+| Keep the instructions clean | A decision said again is marked "said again", not duplicated. `ktw replace` moves the old version to history. Adding a decision lists the `CLAUDE.md` lines and decisions about the same thing, so Claude fixes them in place instead of letting two versions live on. Editing an instruction file flags duplicate lines. `ktw lint` checks it all. |
+| Stop a decision being broken again | A decision with `Blocked:` stops that command, and the reason Claude sees includes the why and who. When the user has to repeat themselves ("I told you…"), Claude is asked to block the command that breaks the rule. Written rules in `CLAUDE.md` are enforced too: "never run `npm publish`" blocks that command, and "don't edit `generated/`" blocks edits there. "Don't forget to run `x`" doesn't. |
 
-In the final round we play your plugin through moments like these on a project you haven't seen, on our account.
+### Distill meeting notes and ticket text
 
-**Never keep a secret.** If anything your plugin keeps between sessions holds a secret (an `.env` value, a key, a token), that try scores 0.
+`/keep-the-why:distill` takes notes from a meeting (for example an AI summary of a recording), a discussion summary,
+or the text of a story or ticket, from any tool. It keeps only the decisions and their reasons, checks them against what
+is already kept (replacing, not duplicating), and drops tasks, estimates and implementation guesses.
 
-## Extensions
+### The `ktw` command
 
-Done with the six jobs? Go further with features of your own, and show each one in your video. Extensions don't add points, but if two shortlisted entries are tied, the one with more extensions wins. Some ideas:
+The plugin puts `ktw` on Claude's PATH. People can run it too (`solution/bin/ktw`).
 
-- Turn a command that keeps failing into an instruction, not only what the person types.
-- Retire instructions that never matter.
-- Replay a corrected moment with and without an instruction, and keep it only if the outcome changes.
-- Back an instruction with a check, such as a test or a lint rule, where one fits.
+```
+ktw add "<decision>" --why "..." --by "..." [--source ...] [--about ...] [--ends ...] [--block "<cmd>"] [--date YYYY-MM-DD]
+ktw replace "<old>" "<new>" --why "..."      ktw end "<decision>" --reason "..."
+ktw block "<decision>" "<cmd>"               ktw edit "<decision>" --why "..."
+ktw list [--history]   ktw show "<words>"   ktw check   ktw lint
+```
 
-## Submission checklist
+## Network and model calls
 
-| Item | What we need |
-|---|---|
-| Repository | This repo with your plugin in `solution/`, pushed to your own public repo. Anyone can install your plugin from it with `/plugin install <name> --marketplace <owner>/<repo>`. |
-| README | Replaces this file: what your plugin does, how to install it, and what it writes where. |
-| Demo video | Up to 3 minutes, screen recording only, on a project of your own. Show something being caught, what your plugin kept and where it went. Host it anywhere (YouTube, Vimeo, Loom) and send the link. |
-| Work log | `.worklog/`, kept by your Claude as you work. `CLAUDE.md` sets it up; you don't write it by hand. Keep the Work log section of `CLAUDE.md` as it came. |
-| Git history | Keep it as it is: don't squash, rebase or force-push. |
+**None.** The plugin makes no network calls and no model calls of its own. The hooks are plain Node scripts that read
+and write the two files above and run local `git` commands (`log`, `tag`, `merge-base`, `rev-parse`, `config user.name`).
+All the judgement (is this a decision? what's the why?) is done by the Claude session you are already running, guided by
+what the hooks add to its context.
 
-We score your repo's main branch as it stands at the submission deadline.
+## Secrets
 
-Run `./check` and fix every FAIL before you submit. Submit your entry in the hackathons app.
+Nothing it keeps may hold a secret. Every field is passed through a redactor first: key and token formats, private keys,
+`NAME=value` where the name sounds secret, passwords in URLs, long random strings. Error excerpts in lessons also lose
+home-folder paths.
 
-## Rules reminder
+## Layout
 
-- Solo.
-- Claude Code only: we run your plugin in Claude Code, on our account.
-- No client code or client data in your repo, your video or your examples.
-- Plain code: no obfuscation, and explain any network call in your README. We read every entry before we run it.
-- Your plugin may edit `CLAUDE.md`. In the final round, the person accepts every change your plugin proposes.
-- Your first commit comes after kick-off. Public templates and libraries are fine; your own earlier code isn't, unless it's a public plugin or skill you wrote that other people already use.
-- Deadline: Wed 9 Dec, 09:00 CET. Results come on Mon 14 Dec, 12:00 CET.
+```
+solution/
+  .claude-plugin/plugin.json
+  hooks/hooks.json         SessionStart, UserPromptSubmit, PreToolUse, PostToolUse(+Failure), Stop
+  hooks/handler.js         all hook logic, one entry point
+  bin/ktw                  the command Claude (and people) use
+  lib/                     decisions file, end conditions, instruction-file checks, redaction
+  skills/keep/             when and how to keep, change, end or block a decision
+  skills/distill/          notes or ticket text in, decisions out
+tests/run.js               end-to-end tests of the hooks against a throwaway git project
+```
+
+Run the tests with `node tests/run.js`. Set `KTW_DEBUG_LOG=/some/file` to log every hook input while debugging.

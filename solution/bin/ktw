@@ -1,0 +1,114 @@
+#!/usr/bin/env node
+'use strict';
+// ktw: keep-the-why's command. Claude runs it to keep decisions in DECISIONS.md; people can too.
+const path = require('path');
+const lib = path.join(__dirname, '..', 'lib');
+const core = require(path.join(lib, 'core'));
+const D = require(path.join(lib, 'decisions'));
+const I = require(path.join(lib, 'instructions'));
+const { projectRoot, truncate } = require(path.join(lib, 'util'));
+
+const HELP = `ktw: keep the decisions behind a project, with why, who and when, in DECISIONS.md.
+
+  ktw add "<decision>" --why "<reason>" [--by "<who>"] [--source "<where>"] [--about "<area>"]
+          [--ends "<when it ends>"] [--block "<command>"] [--learned "<what failed>"]
+          [--date YYYY-MM-DD]  (when it was agreed; default today)
+  ktw replace "<old decision>" "<new decision>" --why "..."   (old one moves to history)
+  ktw end "<decision>" --reason "<why it ended>"               (moves to history)
+  ktw edit "<decision>" [--why ...] [--about ...] [--by ...] [--ends ...] [--title ...]
+  ktw block "<decision>" "<command>"     stop a command that keeps breaking a decision
+  ktw unblock "<decision>" "<command>"
+  ktw list [--history]                    one line per decision
+  ktw show "<words>"                      the decisions that match, in full
+  ktw check                               end what has ended, find stale instructions
+  ktw lint                                duplicates, stale references, over-long entries
+
+  <decision> as a query: any words from its heading.
+  --ends understands: branch \`name\` is merged | release \`2.0\` ships | a date (2026-12-20).
+  Keep each field to one line. No file paths or line numbers: name the area in plain words.`;
+
+function parseArgs(argv) {
+  const pos = [], opt = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith('--')) {
+      const [k, inline] = a.slice(2).split(/=(.*)/s);
+      const next = argv[i + 1];
+      const val = inline !== undefined ? inline : (next === undefined || next.startsWith('--') ? true : (i++, next));
+      const key = k === 'blocked' ? 'block' : k === 'until' ? 'ends' : k;
+      if (key === 'block' || key === 'unblock') (opt[key] = opt[key] || []).push(val);
+      else opt[key] = val;
+    } else pos.push(a);
+  }
+  return { pos, opt };
+}
+
+function print(res) {
+  if (!res.ok) { console.error(`ktw: ${res.error}`); process.exit(1); }
+  for (const m of res.msgs || []) console.log(m);
+}
+
+function main() {
+  const [cmd, ...rest] = process.argv.slice(2);
+  const { pos, opt } = parseArgs(rest);
+  const root = projectRoot(process.cwd());
+  const addOpts = (title) => ({
+    title, why: opt.why, by: opt.by, source: opt.source, about: opt.about, ends: opt.ends,
+    blocked: opt.block, learned: opt.learned, replaces: opt.replaces,
+    date: /^\d{4}-\d{2}-\d{2}$/.test(opt.date || '') ? opt.date : undefined,
+  });
+
+  switch (cmd) {
+    case 'add': return print(core.add(root, addOpts(pos.join(' '))));
+    case 'replace': {
+      if (pos.length < 2) return print({ ok: false, error: 'usage: ktw replace "<old decision>" "<new decision>" --why "..."' });
+      return print(core.add(root, { ...addOpts(pos.slice(1).join(' ')), replaces: pos[0] }));
+    }
+    case 'end': case 'retire': return print(core.end(root, pos.join(' '), opt.reason));
+    case 'edit': return print(core.edit(root, pos.join(' '), { ...opt, blocked: opt.block }));
+    case 'block': return print(core.edit(root, pos[0], { blocked: pos.slice(1).concat(opt.block || []) }));
+    case 'unblock': return print(core.edit(root, pos[0], { unblock: pos.slice(1).concat(opt.unblock || []) }));
+    case 'list': case 'ls': {
+      const doc = D.load(root, opt.history ? D.HISTORY : D.FILE);
+      if (!doc.entries.length) return console.log(opt.history ? 'No history yet.' : `No decisions kept yet (${D.FILE}).`);
+      for (const e of doc.entries) console.log(opt.history ? `- ${e.title} (ended ${e.fields.ended || '?'})` : core.oneLine(e));
+      return;
+    }
+    case 'show': {
+      const doc = D.load(root);
+      const q = pos.join(' ');
+      const hits = q ? [...new Set([...D.find(doc, q), ...core.relevantToPrompt(doc, q)])] : doc.entries;
+      if (!hits.length) return console.log(`No decision matches "${q}".`);
+      for (const e of hits) console.log(core.full(e));
+      return;
+    }
+    case 'check': {
+      const ended = core.runEnds(root);
+      for (const n of ended) console.log(`Ended by itself: "${n.title}" (${n.detail}).`);
+      const stale = I.staleReferences(root);
+      for (const s of stale) console.log(`Stale: ${s.file}:${s.line}: ${s.problem}.`);
+      if (!ended.length && !stale.length) console.log('Nothing has ended and no instruction points at something missing.');
+      return;
+    }
+    case 'lint': {
+      let n = 0;
+      const doc = D.load(root);
+      for (let i = 0; i < doc.entries.length; i++) for (let j = i + 1; j < doc.entries.length; j++) {
+        const { similarity } = require(path.join(lib, 'util'));
+        if (similarity(doc.entries[i].title, doc.entries[j].title) >= 0.6) { n++; console.log(`Duplicate decisions? "${doc.entries[i].title}" / "${doc.entries[j].title}"`); }
+      }
+      for (const e of doc.entries) {
+        if (!e.fields.why) { n++; console.log(`No why: "${e.title}"`); }
+        if (e.title.length > core.LIMITS.title) { n++; console.log(`Too long: "${truncate(e.title, 60)}"`); }
+      }
+      for (const d of I.duplicateLines(root)) { n++; console.log(`Duplicate instruction lines: ${d.a.file}:${d.a.line} and ${d.b.file}:${d.b.line}: ${truncate(d.a.text, 80)}`); }
+      for (const s of I.staleReferences(root)) { n++; console.log(`Stale: ${s.file}:${s.line}: ${s.problem}.`); }
+      if (!n) console.log('Clean: no duplicates, no stale references.');
+      return;
+    }
+    case undefined: case 'help': case '--help': case '-h': return console.log(HELP);
+    default: console.error(`ktw: unknown command "${cmd}"\n\n${HELP}`); process.exit(2);
+  }
+}
+
+main();

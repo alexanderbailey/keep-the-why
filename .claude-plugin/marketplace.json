@@ -1,11 +1,11 @@
 {
-  "name": "never-say-it-twice",
+  "name": "keep-the-why",
   "owner": { "name": "alexanderbailey" },
   "plugins": [
     {
-      "name": "never-say-it-twice",
+      "name": "keep-the-why",
       "source": "./solution",
-      "description": "My entry for the Never say it twice challenge."
+      "description": "Keeps the decisions behind a project, with why, who and when, in DECISIONS.md, and brings them back where they apply."
     }
   ]
 }

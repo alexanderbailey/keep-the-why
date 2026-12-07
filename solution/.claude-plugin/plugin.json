@@ -1,5 +1,7 @@
 {
-  "name": "never-say-it-twice",
+  "name": "keep-the-why",
   "version": "0.1.0",
-  "description": "My entry for the Never say it twice challenge."
+  "description": "Keeps the decisions behind a project, with why, who and when, in DECISIONS.md. Drops the noise, ends decisions by themselves, learns from failed commands and blocks what keeps getting broken.",
+  "author": { "name": "alexanderbailey" },
+  "keywords": ["memory", "decisions", "claude-md", "hooks"]
 }

@@ -1,4 +1,4 @@
-# Design notes (draft, for discussion)
+# Design notes
 
 ## The pain this plugin is built around
 
@@ -15,7 +15,7 @@ The plugin keeps **decisions**, not plans. Each one is a short, checkable record
 - **Who and when**: who agreed it, and the date.
 - **Source**: where it came from (a meeting, notes, ticket text, or the chat itself).
 - **About**: a few plain words on what area it concerns ("checkout flow", "database migrations").
-  Not file paths or globs: Claude works out the context in the moment. (Proposed, see open questions.)
+  Not file paths or globs: Claude works out the context in the moment.
 - **Ends when**: an optional condition that retires it by itself (a release, a merged branch, a date).
 - **Replaces**: the decision it supersedes, if any.
 
@@ -36,6 +36,5 @@ because that is what goes stale.
 - **No file or line references** in a decision. "About" is a few plain words on the area only.
 - **Stored as plain files** in the repo.
 
-## Open questions
-
-- The exact file format: shown to them as an example, waiting for their OK.
+- **Format agreed:** `DECISIONS.md` at the project root, one `## heading` per decision with `- Field: value` lines;
+  `DECISIONS-HISTORY.md` beside it for ended and replaced ones.

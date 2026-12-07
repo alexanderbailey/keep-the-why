@@ -1,0 +1,56 @@
+---
+name: distill
+description: Turn meeting notes, a transcript summary or the text of a ticket or story into the few decisions worth keeping, with why, who and when, and drop the rest. Use when the user pastes notes or ticket text, or asks to distill, extract decisions, or "keep the why" from a discussion.
+argument-hint: "[paste notes or ticket text, or give a file]"
+---
+
+# Distill: keep the decisions, drop the noise
+
+The user gives you notes from a discussion, a transcript summary or the text of a ticket or story.
+Plans, task lists and implementation detail go stale. Decisions and their reasons don't. Keep only those.
+
+## 1. Find the decisions
+
+A decision is something the group **agreed** that should still guide work later:
+a direction, a trade-off, a constraint, a choice between options, a "not this, because…".
+
+Not a decision, so leave it out:
+- tasks, steps, estimates, acceptance-criteria wording, who does what this week;
+- implementation guesses ("add a column to the orders table"), file names, line numbers;
+- ideas raised but not agreed; open questions (mention them to the user, don't keep them).
+
+For a ticket or story, separate three things: **the goal** (why it exists), **the decisions** (agreed constraints),
+and **the noise** (suggested implementation). Keep the goal as the why of the decisions. Drop the noise:
+an agent that follows it literally can miss the goal.
+
+## 2. Write each one short
+
+- Decision: one line, under 110 characters, in plain words. Say what to do, not how to code it.
+- Why: the reason or goal, one line. Use the reason given. If none was given, write what was said; never invent one.
+- By: the people who agreed it, as named in the notes ("Priya (product), Sam"). If unclear: "the team".
+- Source: where it came from, in generic words: "meeting notes 2026-12-02", "story text", "discussion summary".
+  Never name the tool or product the text came from.
+- About: the area in a few plain words ("checkout", "customer-facing wording"). No paths.
+- Ends when: only if the notes say it is temporary: `branch \`name\` is merged`, `release \`2.0\` ships`, or a date.
+
+## 3. Check against what is already kept
+
+Run `ktw list` first. For each decision:
+- The same as one already kept: `ktw add` again; it marks it "said again" instead of duplicating.
+- It changes one already kept: `ktw replace "<old>" "<new>" --why "..."`. The old one moves to history.
+- It contradicts a line in CLAUDE.md: edit that line in place (or delete it) so only one version remains.
+
+## 4. Keep them
+
+```bash
+ktw add "Charge the card when the order ships, not at checkout" \
+  --why "Refunding out-of-stock orders cost card fees" --by "Priya (product), Sam" \
+  --source "meeting notes 2026-12-02" --about "payments, checkout"
+```
+
+When the notes give the meeting date, add `--date 2026-12-02` so "Agreed by" carries the day it was agreed.
+
+## 5. Report back briefly
+
+One line per decision kept, replaced or skipped, then any open questions the notes left unanswered.
+No summary of the notes themselves.
