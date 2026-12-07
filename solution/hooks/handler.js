@@ -219,9 +219,22 @@ const FAMILIES = [
 ];
 const GENERIC = new Set(['run', 'exec', 'dlx', 'install', 'add', 'compose', 'npx', 'npm', 'pnpm', 'yarn', 'bun', 'python', 'python3', 'node', 'make']);
 
-function mainSegment(cmd) {
-  const segs = core.commandSegments(cmd).filter((x) => !/^(cd|echo|export|source|\.|set|true|ls|cat|pwd)\b/.test(x));
-  return segs[segs.length - 1] || core.normalizeCmd(cmd);
+// Commands that only look around or move around. Their failures (a file that isn't there yet) say nothing
+// about how the project works, so they never become lessons.
+const LOOKING = /^(?:ls|cat|head|tail|less|more|grep|egrep|fgrep|rg|ag|find|fd|wc|stat|file|test|\[|\[\[|which|type|whereis|echo|printf|pwd|cd|pushd|popd|tree|sort|uniq|cut|tr|awk|sed|diff|cmp|jq|yq|du|df|date|true|false|sleep|export|unset|source|\.|set|mkdir|touch|realpath|dirname|basename|readlink|ktw|git\s+(?:status|log|diff|show|ls-files|rev-parse|branch|remote|config|blame|grep|describe|tag\s+-l))(?:\s|$)/;
+
+// The command a failure or success is about: the first command of each pipeline (`npm test | tail` is about npm),
+// skipping the ones that only look around. If the error names a program ("ls: …"), it is about that one.
+function mainSegment(cmd, errText) {
+  const heads = core.pipelineHeads(cmd);
+  const named = (String(errText || '').split('\n').map((l) => l.trim()).find((l) => l && !/^exit code \d+$/i.test(l)) || '').match(/^([\w.\/-]+):\s/);
+  if (named) {
+    const prog = named[1].split('/').pop();
+    const hit = heads.find((h) => h.split(' ')[0].split('/').pop() === prog);
+    if (hit) return LOOKING.test(hit) ? null : hit;
+  }
+  const real = heads.filter((h) => !LOOKING.test(h));
+  return real.length ? real[real.length - 1] : null;
 }
 
 function related(a, b) {
@@ -270,11 +283,13 @@ function postTool(root, s, save, input, isFailure) {
 
   const cmd = ti.command || '';
   if (isKtwCall(cmd)) process.exit(0);
-  const seg = mainSegment(cmd);
+  const isFail = isFailure || failed(input);
+  const seg = mainSegment(cmd, isFail ? errorText(input) : '');
+  if (!seg) process.exit(0);
   const name = isFailure ? 'PostToolUseFailure' : 'PostToolUse';
   s.failures = s.failures || [];
 
-  if (isFailure || failed(input)) {
+  if (isFail) {
     const err = excerpt(errorText(input));
     if (s.probation && core.commandMatches(cmd, s.probation.cmd)) {
       const t = s.probation.title; s.probation = null; save();

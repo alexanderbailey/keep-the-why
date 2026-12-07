@@ -77,6 +77,15 @@ function commandSegments(command) {
     .filter(Boolean);
 }
 
+// The first command of each pipeline, in order: `cd app && npm test | tail -5` -> ["cd app", "npm test"].
+function pipelineHeads(command) {
+  return String(command || '').replace(/\\\n/g, ' ').split(/&&|\|\||;|\n/)
+    .map((part) => commandSegments(part.split('|')[0])[0])
+    .filter(Boolean)
+    .map((h) => h.replace(/\s+\d*(?:>>?|<)&?\s*\S+/g, '').trim()) // drop redirections like 2>&1, > out.txt
+    .filter(Boolean);
+}
+
 function normalizeCmd(c) { return String(c).trim().replace(/^\$\s+/, '').replace(/\s+/g, ' '); }
 
 // Does the shell command run `pattern`? Matches on whole words from the start of a simple command.
@@ -272,5 +281,5 @@ function edit(root, query, opts) {
 
 module.exports = {
   LIMITS, USAGE, loadSession, saveSession, setCurrentSession, currentSessionId, markRecorded, active, runEnds, commandSegments,
-  commandMatches, normalizeCmd, relevantToPath, relevantToPrompt, oneLine, full, add, end, edit, whoDefault, tick, nowISO,
+  commandMatches, pipelineHeads, normalizeCmd, relevantToPath, relevantToPrompt, oneLine, full, add, end, edit, whoDefault, tick, nowISO,
 };

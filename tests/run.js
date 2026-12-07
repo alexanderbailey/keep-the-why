@@ -143,6 +143,22 @@ console.log('\n4. Learn from what went wrong');
   hook(dir, 'PostToolUseFailure', { tool_name: 'Bash', tool_input: { command: 'npm test' }, error: 'Expected 3, received 4\n1 failed' }, S3);
   const r = hook(dir, 'PostToolUse', { tool_name: 'Bash', tool_input: { command: 'npx jest cart.test.js' }, tool_response: { stdout: 'ok' } }, S3);
   ok(!ctx(r), 'a failing test assertion is not turned into a lesson');
+  // Looking around is not a lesson: a file check that fails, then another look that works.
+  const S4 = newSession();
+  hook(dir, 'UserPromptSubmit', { prompt: 'distill the plan' }, S4);
+  const before = decisions(dir);
+  hook(dir, 'PostToolUseFailure', { tool_name: 'Bash', tool_input: { command: 'ls DECISIONS.md && head -40 DECISIONS.md' }, error: 'Exit code 1\nls: DECISIONS.md: No such file or directory' }, S4);
+  const look = hook(dir, 'PostToolUse', { tool_name: 'Bash', tool_input: { command: 'head -30 notes.md' }, tool_response: { stdout: 'x' } }, S4);
+  ok(!ctx(look) && decisions(dir) === before, 'a failed file check followed by another look is not a lesson');
+  const stopLook = hook(dir, 'Stop', { stop_hook_active: false }, S4);
+  ok(!stopLook.decision, 'and does not trigger a reminder at stop');
+  // The failing program named in the error is the one blamed, not a later filter.
+  const S5 = newSession();
+  hook(dir, 'UserPromptSubmit', { prompt: 'run it' }, S5);
+  hook(dir, 'PostToolUseFailure', { tool_name: 'Bash', tool_input: { command: 'cd app && npm run e2e 2>&1 | tail -20' }, error: 'npm error Missing script: "e2e"' }, S5);
+  const fix = hook(dir, 'PostToolUse', { tool_name: 'Bash', tool_input: { command: 'cd app && npm run test:e2e 2>&1 | tail -20' }, tool_response: { stdout: 'ok' } }, S5);
+  ok(/Run `npm run test:e2e` instead of `npm run e2e`/.test(decisions(dir)), 'a piped command is learned without its filter or redirection', ctx(fix));
+  ktw(dir, 'end', 'npm run test:e2e', '--reason', 'test cleanup');
 }
 
 console.log('\n5. Keep the instructions clean');
