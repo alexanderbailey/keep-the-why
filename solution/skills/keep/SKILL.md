@@ -24,7 +24,7 @@ Keep it straight away, without asking. People correct mistakes in the file when 
 ```bash
 ktw add "<decision>" --why "<reason>" --by "<who agreed>" [--about "<area>"] [--source "<where>"] [--ends "<condition>"] [--block "<command>"]
 ktw add "<what to do>" --why "<what failed and why>" --learned "a failed command" [--block "<failing command>"]
-ktw replace "<old decision words>" "<new decision>" --why "<reason>"
+ktw replace "<old decision words>" "<new decision>" --why "<reason>" --by "..."   # takes every flag add takes
 ktw end "<decision words>" --reason "<why it no longer applies>"
 ktw block "<decision words>" "<command>"        # a rule that keeps being broken becomes a hard stop
 ktw edit "<decision words>" --why "..."         # also --about, --by, --ends, --title

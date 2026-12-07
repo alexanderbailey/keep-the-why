@@ -59,6 +59,9 @@ moves. "About" names the area in plain words; Claude works out what that means i
 or the text of a story or ticket, from any tool. It keeps only the decisions and their reasons, checks them against what
 is already kept (replacing, not duplicating), and drops tasks, estimates and implementation guesses.
 
+Try it on [`examples/meeting-notes-waitlist.md`](examples/meeting-notes-waitlist.md) (made-up notes from a recorded
+meeting). [`examples/distilled-DECISIONS.md`](examples/distilled-DECISIONS.md) shows what a real run kept.
+
 ### The `ktw` command
 
 The plugin puts `ktw` on Claude's PATH. People can run it too (`solution/bin/ktw`).
@@ -95,6 +98,9 @@ solution/
   skills/keep/             when and how to keep, change, end or block a decision
   skills/distill/          notes or ticket text in, decisions out
 tests/run.js               end-to-end tests of the hooks against a throwaway git project
+examples/                  made-up meeting notes, and what distill kept from them
 ```
 
-Run the tests with `node tests/run.js`. Set `KTW_DEBUG_LOG=/some/file` to log every hook input while debugging.
+Run the tests with `node tests/run.js`.
+
+License: MIT. Set `KTW_DEBUG_LOG=/some/file` to log every hook input while debugging.

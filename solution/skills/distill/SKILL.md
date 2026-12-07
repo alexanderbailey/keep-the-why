@@ -37,7 +37,8 @@ an agent that follows it literally can miss the goal.
 
 Run `ktw list` first. For each decision:
 - The same as one already kept: `ktw add` again; it marks it "said again" instead of duplicating.
-- It changes one already kept: `ktw replace "<old>" "<new>" --why "..."`. The old one moves to history.
+- It changes one already kept: `ktw replace "<old>" "<new>" --why "..." --by "..." --source "..." --date ...`.
+  `replace` takes every flag `add` takes; give them all, or the new entry gets today's date and the git user. The old one moves to history.
 - It contradicts a line in CLAUDE.md: edit that line in place (or delete it) so only one version remains.
 
 ## 4. Keep them
@@ -52,5 +53,5 @@ When the notes give the meeting date, add `--date 2026-12-02` so "Agreed by" car
 
 ## 5. Report back briefly
 
-One line per decision kept, replaced or skipped, then any open questions the notes left unanswered.
-No summary of the notes themselves.
+One line per decision kept or replaced, one line for what was left out and why (not agreed, a task, an implementation guess),
+then the open questions the notes left unanswered. No summary of the notes themselves, no repeating each decision's why.
