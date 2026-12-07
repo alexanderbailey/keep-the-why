@@ -30,13 +30,12 @@ because that is what goes stale.
   context to one line per decision.
 - **Replace, don't append.** A changed decision replaces the old one. The old version moves to history
   and is never loaded into context again.
-
 - **Saved straight away.** No confirmation step. Decisions are written clearly where every developer
   and agent can see them, and mistakes get corrected when someone notices.
 - **Name:** keep-the-why.
+- **No file or line references** in a decision. "About" is a few plain words on the area only.
+- **Stored as plain files** in the repo.
 
 ## Open questions
 
-- Keep a plain-words "about" field, or nothing at all on where a decision applies? The scorers check
-  "where it applies", so a few words seem worth keeping.
-- Where do decisions live in the project? Plain files in the repo, readable in git, seem right.
+- The exact file format: shown to them as an example, waiting for their OK.
