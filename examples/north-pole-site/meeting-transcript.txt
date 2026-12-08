@@ -1,0 +1,89 @@
+North Pole website redesign - kickoff
+2026-12-05, 25 min
+Attendees: Santa, Pepper (chief elf), Sparkle, Holly
+
+[00:00] Pepper: Right, so we all agree we need a proper website. The current one is from 2004 and it's just a GIF of a spinning snowflake with a mailto link. We're better than that.
+
+[00:08] Santa: I still like the snowflake.
+
+[00:10] Pepper: It's a 3MB GIF, Santa. It takes longer to load than the sleigh takes to cross the Atlantic.
+
+[00:15] Sparkle: OK so I've been thinking about this a lot. I want it to feel alive, right? Gradient backgrounds that shift between colours, animated snowfall, maybe the aurora borealis moving across the header. Full RGB. We've got the technology.
+
+[00:28] Holly: And candy cane stripes! Red and white striped borders on every section. Maybe the dividers between sections could be actual candy cane patterns. The whole page should scream Christmas.
+
+[00:38] Pepper: It should not scream anything. This is a website, not a shop window. Holly, candy cane borders on everything is going to look like a children's party invitation. And Sparkle, animated aurora backgrounds are going to murder performance on older machines. Half the workshop terminals are still running Firefox 78.
+
+[00:52] Sparkle: Those terminals are ancient. We should upgrade them.
+
+[00:55] Pepper: That's a different conversation. For the website, I want to keep it simple. Classic palette: the red, the green, white and gold. That's it. No neon. No gradients shifting around. We can do a lot with just those four colours if we're thoughtful about it.
+
+[01:08] Santa: I agree with Pepper. We're the North Pole, not Las Vegas. Traditional, clean, dignified. We've been around forever and the site should feel like that. Warm, not flashy.
+
+[01:18] Sparkle: Fine. But can we at least have a subtle snow animation? Like tiny dots falling?
+
+[01:23] Pepper: Maybe later. Let's get the basics right first. No animations until we've tested the site on the workshop terminals and the mobile devices the reindeer handlers use. Those things are basically waterproof bricks with screens.
+
+[01:35] Santa: The reindeer handlers need to check the schedule from the stables. That's a real requirement.
+
+[01:40] Pepper: Exactly. So no animations for now. We'll revisit once the browser-testing branch is done. I want actual test results before we add anything that moves.
+
+[01:48] Sparkle: OK OK. Classic palette, no animations yet. Got it.
+
+[01:52] Holly: What about the candy cane borders though? Just on the header? That's not over the top.
+
+[01:58] Santa: I actually like it on the header. Just the header and footer, not the whole page. A stripe across the top, a stripe across the bottom. It frames the page nicely.
+
+[02:06] Holly: Yes! Just those two, I can live with that.
+
+[02:09] Pepper: Fine by me. Header and footer only. And it should be done in CSS, not an image. We're not shipping border PNGs.
+
+[02:16] Pepper: Next thing. I've seen the proposal to use Bootstrap for the layout. I want to push back on that. This is a single page with maybe five sections. We don't need a 200KB framework for that. We write the CSS ourselves, keep it minimal, and we control every pixel. No Bootstrap, no Tailwind, no framework.
+
+[02:32] Sparkle: Bootstrap would be faster to set up though.
+
+[02:35] Pepper: And then in three months someone upgrades it and half the styles break. We've got four elves who can write CSS. We write it ourselves.
+
+[02:42] Santa: Pepper's right. Keep it simple. No frameworks.
+
+[02:45] Holly: Works for me.
+
+[02:48] Sparkle: What about fonts? I found this amazing festive font called Snowburst. It's got little snowflakes built into the serifs. Imagine the headings in that!
+
+[02:56] Pepper: I saw that font. It's fun for a greeting card but try reading a paragraph in it. The body text needs to be something readable. System fonts for now -- Georgia, Times, whatever the browser has. We can bring in a custom font for headings later but I want to get the custom-fonts branch set up properly first with font-face declarations and fallbacks. Until then, system fonts everywhere.
+
+[03:10] Sparkle: Even for the headings?
+
+[03:12] Pepper: Even for the headings. For now. The branch isn't ready.
+
+[03:15] Santa: I'd rather launch with something readable than wait for the perfect font.
+
+[03:19] Sparkle: OK. System fonts until the custom-fonts branch is merged. I'll make sure the headings still look good with Georgia.
+
+[03:28] Holly: Oh! What if we had Jingle Bells playing when you open the page? Just quietly in the background?
+
+[03:33] Everyone: No.
+
+[03:34] Holly: Come on! It's festive!
+
+[03:36] Pepper: Absolutely not. Auto-playing audio on a website is a war crime. It was a war crime in 2004 and it's a war crime now. No audio that plays by itself, ever.
+
+[03:44] Santa: What Pepper said. No auto-playing music. If we ever add audio it has to be something the visitor chooses to play.
+
+[03:50] Holly: Fine. No music. You're all no fun.
+
+[03:55] Pepper: OK action items. I'll set up the repo structure and get the basic page working. Sparkle, you do the colour variables and make sure everything looks right in the classic palette. Holly, design the candy cane border pattern in CSS. Santa, write the copy for the about section and the team section.
+
+[04:10] Sparkle: When's the deadline?
+
+[04:12] Santa: I want something live before Christmas. Obviously.
+
+[04:15] Pepper: That gives us about three weeks. Plenty of time if we don't scope-creep. Speaking of which -- Sparkle, the snow animation is after launch. Not before.
+
+[04:22] Sparkle: I know, I know.
+
+[04:25] Holly: Can I at least put a candy cane emoji in the footer?
+
+[04:28] Pepper: ... I'll allow it.
+
+[04:30] Santa: Good meeting everyone. Let's make it happen.

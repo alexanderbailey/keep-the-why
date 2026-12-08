@@ -1,0 +1,11 @@
+{
+  "name": "north-pole-site",
+  "version": "0.1.0",
+  "description": "The official North Pole website",
+  "scripts": {
+    "dev": "npx serve . -l 3000",
+    "test": "node tests/check.js",
+    "lint": "npx htmlhint index.html"
+  },
+  "license": "MIT"
+}
