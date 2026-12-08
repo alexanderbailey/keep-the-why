@@ -6,6 +6,8 @@ Teams agree a direction in a meeting. It turns into stories and tickets full of 
 literally, the reasons get lost, and when the plan changes the old version keeps coming back. keep-the-why keeps only
 what should survive: the decisions and the reasons behind them, in one short file that people and agents both read.
 
+[Live Demo](https://www.youtube.com/watch?v=uovJbjBx87s)
+
 ## Install
 
 ```
