@@ -68,8 +68,25 @@ the moment.
 or the text of a story or ticket, from any tool. It keeps only the decisions and their reasons, checks them against what
 is already kept (replacing, not duplicating), and drops tasks, estimates and implementation guesses.
 
-Try it on [`examples/meeting-notes-waitlist.md`](examples/meeting-notes-waitlist.md) (made-up notes from a recorded
-meeting). [`examples/distilled-DECISIONS.md`](examples/distilled-DECISIONS.md) shows what a real run kept.
+### Try it on the example project
+
+[`examples/north-pole-site`](examples/north-pole-site) is a small made-up static site with a meeting transcript
+(`meeting-transcript.txt`) and a `CLAUDE.md` that has already drifted from reality. Copy it out of this repo, make it a git
+repo, and open it with the plugin:
+
+```bash
+cp -r examples/north-pole-site ~/north-pole-site && cd ~/north-pole-site && git init -q && git add -A && git commit -qm start
+/path/to/this/repo/try-plugin ~/north-pole-site
+```
+
+Then run `/keep-the-why:distill meeting-transcript.txt`. What to look for:
+
+- Only the agreed decisions are kept (classic palette, no frameworks, candy-cane stripes on header and footer only,
+  no auto-playing audio…), with who agreed and why. The ideas that were turned down and the action items are left out.
+- "No animations until the browser-testing branch is done" and "system fonts until the custom-fonts branch is merged"
+  get an `Ends when`, and end by themselves once those branches are merged.
+- `CLAUDE.md` says to use Bootstrap, which the meeting ruled out: that line gets replaced, not contradicted.
+- At session start, `CLAUDE.md`'s `images/logo.svg` is flagged as pointing at a file that isn't there.
 
 ### The `ktw` command
 
@@ -107,7 +124,7 @@ solution/
   skills/keep/             when and how to keep, change, end or block a decision
   skills/distill/          notes or ticket text in, decisions out
 tests/run.js               end-to-end tests of the hooks against a throwaway git project
-examples/                  made-up meeting notes, and what distill kept from them
+examples/north-pole-site/  a made-up project with a meeting transcript, to try the plugin on
 ```
 
 Run the tests with `node tests/run.js`.

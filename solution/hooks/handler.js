@@ -53,7 +53,7 @@ function handle(input) {
 // ---------- SessionStart ----------
 
 // How a decision should read. People read DECISIONS.md, so it must sound like a person wrote it.
-const STYLE = 'Title: a few words that name it. Decision: one sentence in plain English, as you would say it to a colleague: everyday words and normal grammar, saying who does what rather than packing conditions into dense noun phrases. Why: only when a reason was given; a plain preference needs none, and never invent one.';
+const STYLE = 'Title: a few words that name it. Decision: one sentence in plain English, as you would say it to a colleague: everyday words, normal grammar and plain punctuation (no dashes), saying who does what rather than packing conditions into dense noun phrases. Why: only when a reason was given; a plain preference needs none, and never invent one.';
 
 const HOW = (n, who) => `How to keep decisions (keep-the-why): when the user agrees a lasting decision, changes or ends one, or you find out how the project really works after a failure, keep it straight away with \`ktw\` (on PATH; or "${KTW}"):
   ktw add "<short title>" --decision "<one plain sentence>" [--why "<reason, only if one was given>"] --by "<names of who agreed>" --source "<where: chat, planning meeting, story text…>" [--about "<area in plain words>"] [--ends "branch \`x\` is merged | release \`2.0\` ships | <date>"]

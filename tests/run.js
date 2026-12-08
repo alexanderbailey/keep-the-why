@@ -27,10 +27,12 @@ function project() {
   fs.writeFileSync(path.join(dir, 'CLAUDE.md'), [
     '# Shop', '', '- Run `npm run lint` before committing.', '- Never run `npm publish`; releases go through CI.',
     "- Don't edit `generated/` by hand: it is rebuilt from the schema.", '- Date helpers live in `src/utils/date.js`.',
-    "- Don't forget to run `npm test` before you push.", '',
+    "- Don't forget to run `npm test` before you push.", '- The logo is at `images/logo.svg`.', '- Write results to `example/output.txt`.', '',
   ].join('\n'));
   fs.mkdirSync(path.join(dir, 'src/utils'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'src/utils/date.js'), 'module.exports = {};\n');
+  fs.mkdirSync(path.join(dir, 'assets'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'assets/logo.svg'), '<svg/>\n');
   sh(dir, 'git', 'add', '-A'); sh(dir, 'git', 'commit', '-qm', 'init');
   sh(dir, 'git', 'mv', 'src/utils', 'src/lib'); sh(dir, 'git', 'commit', '-qm', 'move utils');
   return dir;
@@ -99,6 +101,8 @@ console.log('\n2. Know when a rule stops applying');
   ok(!/Leave the old checkout/.test(decisions(dir)) && /Leave the old checkout/.test(history(dir)) && /Ended: .*merged/.test(history(dir)), 'moved to history with the reason');
   ok(/CLAUDE\.md:3: package\.json has no `lint` script \(closest: `lint:all`\)/.test(ctx(r)), 'stale command in CLAUDE.md is flagged', ctx(r));
   ok(/CLAUDE\.md:6: `src\/utils\/date\.js` was moved to `src\/lib\/date\.js`/.test(ctx(r)), 'stale path in CLAUDE.md is flagged with where it went');
+  ok(/CLAUDE\.md:8: `images\/logo\.svg` doesn't exist; there is `assets\/logo\.svg`/.test(ctx(r)), 'a path in the wrong place is flagged with the right one', ctx(r));
+  ok(!/example\/output\.txt/.test(ctx(r)), 'a path with no file of that name anywhere is left alone');
 }
 
 console.log('\n3. Apply a rule only where it belongs');

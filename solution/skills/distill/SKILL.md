@@ -29,7 +29,8 @@ Each entry is a short **title** and **one sentence** that says the decision.
 
 - **Title**: a few words that name it, so people can find it and refer to it.
 - **Decision**: one sentence in plain English, as you would say it to a colleague. Everyday words, normal grammar,
-  and say who does what instead of packing conditions into dense noun phrases. Say what to do, not how to code it.
+  plain punctuation (commas and full stops, no dashes), and say who does what instead of packing conditions into
+  dense noun phrases. Say what to do, not how to code it.
   If it won't fit in one clear sentence, it is probably two decisions, or it carries detail that will go stale.
 - **Why**: only when a reason was actually given. A plain preference is a fine decision without one. Never invent a reason.
 
@@ -43,11 +44,13 @@ Then the rest of the entry:
 
 ## 3. Check against what is already kept
 
-Run `ktw list` first. For each decision:
+Run `ktw list` first, and read the project's instruction files (`CLAUDE.md`, and any in subfolders). For each decision:
 - The same as one already kept: `ktw add` again; it marks it "said again" instead of duplicating.
 - It changes one already kept: `ktw replace "<old>" "<new title>" --decision "..." --by "..." --source "..." --date ...`.
   `replace` takes every flag `add` takes; give them all, or the new entry gets today's date and the git user. The old one moves to history.
-- It contradicts a line in CLAUDE.md: edit that line in place (or delete it) so only one version remains.
+- It contradicts a line in an instruction file (the meeting ruled out a tool, a rule or a name that the file still
+  tells Claude to use): edit that line in place, or delete it, so only one version remains. `ktw add` also lists
+  lines that look related; check them.
 
 ## 4. Keep them
 

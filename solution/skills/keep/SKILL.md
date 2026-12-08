@@ -37,7 +37,8 @@ Each entry is a short **title** and **one sentence** that says the decision.
 
 - **Title**: a few words that name it, so people can find it and refer to it.
 - **Decision**: one sentence in plain English, as you would say it to a colleague. Everyday words, normal grammar,
-  and say who does what instead of packing conditions into dense noun phrases. Say what to do, not how to code it.
+  plain punctuation (commas and full stops, no dashes), and say who does what instead of packing conditions into
+  dense noun phrases. Say what to do, not how to code it.
   If it won't fit in one clear sentence, it is probably two decisions, or it carries detail that will go stale.
 - **Why**: only when a reason was actually given. A plain preference is a fine decision without one. Never invent a reason.
 

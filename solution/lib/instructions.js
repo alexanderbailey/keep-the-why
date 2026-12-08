@@ -128,7 +128,21 @@ function checkPath(root, ref) {
   if (to) return `\`${clean}\` was moved to \`${to}\``;
   const seen = git(['log', '-1', '--format=%h', '--', clean], root);
   if (seen) return `\`${clean}\` no longer exists (removed in history)`;
-  return null; // never existed in git: probably an example or a built file
+  // Never in history, but a file of the same name lives elsewhere: the instruction has the wrong place.
+  const base = clean.split('/').pop();
+  if (/\.[A-Za-z0-9]{1,5}$/.test(base)) {
+    const same = trackedFiles(root).filter((f) => f.split('/').pop() === base && f !== clean);
+    if (same.length && same.length <= 3) return `\`${clean}\` doesn't exist; there is ${same.map((f) => `\`${f}\``).join(', ')}`;
+  }
+  return null; // never existed: probably an example or a built file
+}
+
+let filesCache = null;
+function trackedFiles(root) {
+  if (filesCache && filesCache.root === root) return filesCache.files;
+  const files = (git(['ls-files'], root) || '').split('\n').filter(Boolean);
+  filesCache = { root, files };
+  return files;
 }
 
 // Every stale reference across the instruction files and DECISIONS.md.
@@ -213,11 +227,22 @@ function contentLines(root) {
 }
 
 // Instruction lines that look like they are about the same thing as `text`.
+// Names of things (Bootstrap, Postgres, Stripe): capitalised words that don't start a sentence.
+function names(text) {
+  const out = new Set();
+  for (const m of String(text).matchAll(/(?<![.!?:]\s|^|\n|[-*]\s)\b([A-Z][a-zA-Z0-9]{2,})\b/g)) out.add(m[1].toLowerCase());
+  return out;
+}
+
 function similarLines(root, text, min = 0.34) {
   const T = tokens(text);
+  const N = names(text);
   const ticks = [...String(text).matchAll(/`([^`]+)`/g)].map((m) => m[1]);
   return contentLines(root)
-    .map((l) => ({ ...l, score: Math.max(similarity(T, tokens(l.text)), ticks.some((t) => l.text.includes(t)) ? 0.5 : 0) }))
+    .map((l) => {
+      const shared = ticks.some((t) => l.text.includes(t)) || [...names(` ${l.text}`)].some((n) => N.has(n)) || [...N].some((n) => l.text.toLowerCase().includes(n));
+      return { ...l, score: Math.max(similarity(T, tokens(l.text)), shared ? 0.5 : 0) };
+    })
     .filter((l) => l.score >= min)
     .sort((a, b) => b.score - a.score)
     .slice(0, 5);
